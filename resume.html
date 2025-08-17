@@ -1,0 +1,574 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Interactive Resume Builder</title>
+  <style>
+    :root{
+      --bg:#0f1220;
+      --card:#171a2b;
+      --muted:#a9b0c7;
+      --text:#e7eaf6;
+      --accent:#6aa9ff;
+      --accent-2:#8ef6d6;
+      --danger:#ff6b6b;
+      --ok:#4ade80;
+      --shadow:0 10px 30px rgba(0,0,0,.35);
+      --radius:18px;
+      --gap:18px;
+    }
+
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{
+      margin:0;
+      font-family:Inter,ui-sans-serif,system-ui,-apple-system,Segoe UI,Roboto,Helvetica,Arial,"Apple Color Emoji","Segoe UI Emoji";
+      background:linear-gradient(120deg,#0f1220,#0a0c17 60%);
+      color:var(--text);
+      -webkit-font-smoothing:antialiased;
+    }
+
+    header{
+      position:sticky; top:0; z-index:50;
+      backdrop-filter:saturate(1.2) blur(6px);
+      background:linear-gradient(180deg,rgba(15,18,32,.9),rgba(15,18,32,.65));
+      border-bottom:1px solid rgba(255,255,255,.06);
+    }
+    .wrap{max-width:1200px;margin:0 auto;padding:12px 20px}
+    .titlebar{display:flex;align-items:center;gap:12px}
+    .logo{width:36px;height:36px;border-radius:10px;background:linear-gradient(135deg,var(--accent),var(--accent-2));box-shadow:var(--shadow)}
+    h1{font-size:1.1rem;margin:0;font-weight:700;letter-spacing:.3px}
+    .subtitle{font-size:.9rem;color:var(--muted)}
+
+    /* Progress */
+    .progress{position:relative;height:10px;border-radius:999px;background:#20253e;overflow:hidden;margin-top:10px}
+    .progress__bar{height:100%;width:0%;background:linear-gradient(90deg,var(--accent),var(--accent-2));transition:width .4s ease}
+    .progress__text{font-size:.8rem;color:var(--muted);margin-top:6px}
+
+    /* Layout */
+    .grid{display:grid;grid-template-columns:1.1fr .9fr;gap:var(--gap);padding:24px 20px}
+
+    .card{background:linear-gradient(180deg,#161a2d 0%, #121528 100%);border:1px solid rgba(255,255,255,.06);border-radius:var(--radius);box-shadow:var(--shadow)}
+    .card .head{padding:20px;border-bottom:1px solid rgba(255,255,255,.06);display:flex;align-items:center;justify-content:space-between}
+    .card .body{padding:20px}
+
+    /* Form styling */
+    form{display:grid;gap:14px}
+    .row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+    label{font-size:.9rem;color:var(--muted);display:block;margin:4px 0}
+    input[type="text"], input[type="email"], input[type="tel"], textarea, select{
+      width:100%;padding:12px 14px;border-radius:12px;border:1px solid rgba(255,255,255,.08);background:#0e1120;color:var(--text);
+      transition:transform .15s ease,border-color .2s ease, box-shadow .2s ease
+    }
+    textarea{min-height:100px;resize:vertical}
+    input:focus, textarea:focus, select:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 4px rgba(106,169,255,.12)}
+    .tip{font-size:.8rem;color:var(--muted)}
+
+    /* skill tags */
+    .skills-grid{display:flex;flex-wrap:wrap;gap:10px}
+    .chip{padding:8px 12px;border-radius:999px;border:1px solid rgba(255,255,255,.1);background:#111429;cursor:pointer;user-select:none;transition:transform .12s ease, background .2s ease}
+    .chip:hover{transform:translateY(-1px)}
+    .chip.active{background:linear-gradient(135deg,rgba(106,169,255,.25),rgba(142,246,214,.25));border-color:rgba(255,255,255,.25)}
+
+    .muted-btn, .primary-btn, .danger-btn{
+      padding:10px 14px;border-radius:12px;border:1px solid rgba(255,255,255,.08);background:#111429;color:var(--text);cursor:pointer;margin-right:8px;
+      transition:transform .12s ease, box-shadow .2s ease, background .2s ease
+    }
+    .primary-btn{background:linear-gradient(135deg,rgba(106,169,255,.25),rgba(142,246,214,.25))}
+    .danger-btn{background:linear-gradient(135deg,rgba(255,107,107,.25),rgba(255,107,107,.15))}
+    .muted-btn:hover, .primary-btn:hover, .danger-btn:hover{transform:translateY(-1px)}
+
+    .section{border:1px dashed rgba(255,255,255,.08);border-radius:14px;padding:12px}
+
+    .list{display:grid;gap:12px}
+    .item{border:1px solid rgba(255,255,255,.06);border-radius:12px;padding:12px;background:#0f1326;position:relative;overflow:hidden}
+    .item::after{content:"";position:absolute;inset:0;opacity:0;pointer-events:none;background:radial-gradient(600px 100px at var(--mx,50%) var(--my,50%),rgba(106,169,255,.14),transparent 40%);transition:opacity .3s}
+    .item:hover::after{opacity:1}
+
+    .item .grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+    .item .actions{display:flex;gap:8px;margin-top:8px}
+
+    /* Resume preview */
+    .resume{min-height:100%;}
+    .resume .header{display:flex;flex-direction:column;gap:6px}
+    .name{font-size:1.6rem;font-weight:800}
+    .contact{color:var(--muted);font-size:.95rem}
+
+    .resume-section{margin-top:18px}
+    .resume-section h3{font-size:1.02rem;margin:0 0 10px 0;color:#cfd6ff;letter-spacing:.3px}
+    .res-card{background:#0e1224;border:1px solid rgba(255,255,255,.06);border-radius:14px;padding:14px;animation:fadeIn .4s ease}
+    .res-row{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin:10px 0}
+    .res-left{font-weight:600}
+    .res-right{color:var(--muted)}
+    .badge{display:inline-block;border:1px solid rgba(255,255,255,.12);padding:6px 10px;border-radius:999px;margin:6px 6px 0 0;animation:pop .25s ease}
+
+    @keyframes fadeIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+    @keyframes pop{from{opacity:0;transform:scale(.9)}to{opacity:1;transform:scale(1)}}
+
+    /* Responsive */
+    @media (max-width: 980px){
+      .grid{grid-template-columns:1fr;}
+    }
+    @media (max-width: 640px){
+      h1{font-size:1rem}
+      .name{font-size:1.3rem}
+      input,textarea{font-size:16px} /* mobile zoom fix */
+    }
+
+    /* Print (PDF via window.print) */
+    @media print{
+      body{background:white}
+      header, .form-card{display:none !important}
+      .grid{padding:0}
+      .resume-card{border:none;box-shadow:none}
+      .resume{color:#111}
+      .resume .res-card{border-color:#ddd}
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="wrap">
+      <div class="titlebar">
+        <div class="logo" aria-hidden="true"></div>
+        <div>
+          <h1>Interactive Resume Builder</h1>
+          <div class="subtitle">Type on the left, watch your resume come alive on the right ✨</div>
+          <div class="progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+            <div class="progress__bar" id="progressBar"></div>
+          </div>
+          <div class="progress__text" id="progressText">Completion: 0%</div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="wrap grid">
+    <!-- Form Column -->
+    <section class="card form-card" aria-label="Form">
+      <div class="head">
+        <strong>Enter Your Details</strong>
+        <div>
+          <button class="muted-btn" id="btnClear" type="button" title="Reset form">Clear</button>
+          <button class="primary-btn" id="btnPrint" type="button" title="Download PDF">Download PDF</button>
+        </div>
+      </div>
+      <div class="body">
+        <form id="resumeForm">
+          <div class="row">
+            <div>
+              <label for="name">Name</label>
+              <input id="name" type="text" placeholder="e.g., Priyanka Pathak" />
+            </div>
+            <div>
+              <label for="email">Email</label>
+              <input id="email" type="email" placeholder="you@example.com" />
+            </div>
+          </div>
+          <div class="row">
+            <div>
+              <label for="phone">Phone</label>
+              <input id="phone" type="tel" placeholder="+91 9XXXXXXXXX" />
+            </div>
+            <div>
+              <label for="role">Target Role (optional)</label>
+              <input id="role" type="text" placeholder="e.g., Frontend Developer" />
+            </div>
+          </div>
+          <div>
+            <label for="summary">Profile Summary</label>
+            <textarea id="summary" placeholder="A concise 2-3 line summary highlighting your strengths and goals."></textarea>
+            <div class="tip">Tip: Keep it crisp. Mention years of experience, tech stack, and an achievement.</div>
+          </div>
+
+          <!-- Skills -->
+          <div class="section">
+            <div class="row" style="align-items:end">
+              <div>
+                <label>Skills</label>
+                <div class="skills-grid" id="skillsGrid" aria-label="Select skills"></div>
+              </div>
+              <div>
+                <label for="customSkill">Add custom skill</label>
+                <input id="customSkill" type="text" placeholder="Type a skill and press Enter" />
+              </div>
+            </div>
+          </div>
+
+          <!-- Education -->
+          <div class="section">
+            <div class="row" style="align-items:center">
+              <label style="margin:0">Education</label>
+              <div style="text-align:right">
+                <button class="primary-btn" id="addEdu" type="button">+ Add Education</button>
+              </div>
+            </div>
+            <div id="eduList" class="list" aria-live="polite"></div>
+          </div>
+
+          <!-- Experience -->
+          <div class="section">
+            <div class="row" style="align-items:center">
+              <label style="margin:0">Experience</label>
+              <div style="text-align:right">
+                <button class="primary-btn" id="addExp" type="button">+ Add Experience</button>
+              </div>
+            </div>
+            <div id="expList" class="list" aria-live="polite"></div>
+          </div>
+        </form>
+      </div>
+    </section>
+
+    <!-- Preview Column -->
+    <section class="card resume-card" aria-label="Resume Preview">
+      <div class="head"><strong>Live Preview</strong></div>
+      <div class="body">
+        <article class="resume" id="resume">
+          <div class="header">
+            <div class="name" id="r_name">Your Name</div>
+            <div class="contact" id="r_contact">you@example.com · +91 XXXXXXXXXX · <span id="r_role">Your Target Role</span></div>
+          </div>
+          <div class="resume-section" id="section_summary" style="display:none">
+            <h3>Profile</h3>
+            <div class="res-card" id="r_summary">—</div>
+          </div>
+
+          <div class="resume-section" id="section_skills" style="display:none">
+            <h3>Skills</h3>
+            <div class="res-card" id="r_skills"></div>
+          </div>
+
+          <div class="resume-section" id="section_edu" style="display:none">
+            <h3>Education</h3>
+            <div class="res-card" id="r_edu"></div>
+          </div>
+
+          <div class="resume-section" id="section_exp" style="display:none">
+            <h3>Experience</h3>
+            <div class="res-card" id="r_exp"></div>
+          </div>
+        </article>
+      </div>
+    </section>
+  </main>
+
+  <template id="eduTemplate">
+    <div class="item" data-type="edu">
+      <div class="grid2">
+        <div>
+          <label>Degree / Program</label>
+          <input type="text" data-field="degree" placeholder="B.Tech in CSE" />
+        </div>
+        <div>
+          <label>Institution</label>
+          <input type="text" data-field="school" placeholder="ABC University" />
+        </div>
+      </div>
+      <div class="grid2">
+        <div>
+          <label>Start</label>
+          <input type="text" data-field="start" placeholder="2019" />
+        </div>
+        <div>
+          <label>End</label>
+          <input type="text" data-field="end" placeholder="2023" />
+        </div>
+      </div>
+      <div>
+        <label>Description (optional)</label>
+        <textarea data-field="desc" placeholder="CGPA, notable coursework, awards..."></textarea>
+      </div>
+      <div class="actions">
+        <button class="muted-btn move-up" type="button">▲</button>
+        <button class="muted-btn move-down" type="button">▼</button>
+        <button class="danger-btn remove" type="button">Remove</button>
+      </div>
+    </div>
+  </template>
+
+  <template id="expTemplate">
+    <div class="item" data-type="exp">
+      <div class="grid2">
+        <div>
+          <label>Role</label>
+          <input type="text" data-field="role" placeholder="Frontend Intern" />
+        </div>
+        <div>
+          <label>Company</label>
+          <input type="text" data-field="company" placeholder="XYZ Pvt Ltd" />
+        </div>
+      </div>
+      <div class="grid2">
+        <div>
+          <label>Start</label>
+          <input type="text" data-field="start" placeholder="Jan 2024" />
+        </div>
+        <div>
+          <label>End</label>
+          <input type="text" data-field="end" placeholder="Present" />
+        </div>
+      </div>
+      <div>
+        <label>Highlights</label>
+        <textarea data-field="desc" placeholder="• Built X using Y.\n• Improved Z by 30%."></textarea>
+      </div>
+      <div class="actions">
+        <button class="muted-btn move-up" type="button">▲</button>
+        <button class="muted-btn move-down" type="button">▼</button>
+        <button class="danger-btn remove" type="button">Remove</button>
+      </div>
+    </div>
+  </template>
+
+  <script>
+    const qs = sel => document.querySelector(sel);
+    const qsa = sel => Array.from(document.querySelectorAll(sel));
+
+    const inputs = {
+      name: qs('#name'),
+      email: qs('#email'),
+      phone: qs('#phone'),
+      role: qs('#role'),
+      summary: qs('#summary'),
+    };
+
+    const preview = {
+      name: qs('#r_name'),
+      contact: qs('#r_contact'),
+      role: qs('#r_role'),
+      summaryCard: qs('#r_summary'),
+      skills: qs('#r_skills'),
+      edu: qs('#r_edu'),
+      exp: qs('#r_exp'),
+      sec_summary: qs('#section_summary'),
+      sec_skills: qs('#section_skills'),
+      sec_edu: qs('#section_edu'),
+      sec_exp: qs('#section_exp'),
+    };
+
+    // --- Progress Bar ---
+    const progressBar = qs('#progressBar');
+    const progressText = qs('#progressText');
+    function calcProgress(){
+      let total = 6; // name, email, phone, role, summary, at least one skill
+      let score = 0;
+      if(inputs.name.value.trim()) score++;
+      if(inputs.email.value.trim()) score++;
+      if(inputs.phone.value.trim()) score++;
+      if(inputs.role.value.trim()) score++;
+      if(inputs.summary.value.trim()) score++;
+      if(selectedSkills.size>0) score++;
+
+      // each edu/exp row contributes up to 3 points
+      qsa('#eduList .item').forEach(item=>{
+        const deg = item.querySelector('[data-field="degree"]').value.trim();
+        const sch = item.querySelector('[data-field="school"]').value.trim();
+        if(deg) score++; if(sch) score++;
+        const start = item.querySelector('[data-field="start"]').value.trim();
+        const end = item.querySelector('[data-field="end"]').value.trim();
+        if(start && end) score++;
+        total += 3;
+      });
+      qsa('#expList .item').forEach(item=>{
+        const role = item.querySelector('[data-field="role"]').value.trim();
+        const comp = item.querySelector('[data-field="company"]').value.trim();
+        if(role) score++; if(comp) score++;
+        const start = item.querySelector('[data-field="start"]').value.trim();
+        const end = item.querySelector('[data-field="end"]').value.trim();
+        if(start && end) score++;
+        total += 3;
+      });
+      const pct = Math.min(100, Math.round((score/total)*100));
+      progressBar.style.width = pct + '%';
+      progressBar.parentElement.setAttribute('aria-valuenow', pct);
+      progressText.textContent = `Completion: ${pct}%`;
+    }
+
+    // --- Live contact + summary ---
+    function updateHeader(){
+      preview.name.textContent = inputs.name.value.trim() || 'Your Name';
+      const email = inputs.email.value.trim() || 'you@example.com';
+      const phone = inputs.phone.value.trim() || '+91 XXXXXXXXXX';
+      const role = inputs.role.value.trim() || 'Your Target Role';
+      preview.role.textContent = role;
+      preview.contact.textContent = `${email} · ${phone} · ${role}`;
+      const hasSummary = inputs.summary.value.trim().length>0;
+      preview.summaryCard.textContent = inputs.summary.value.trim() || '—';
+      preview.sec_summary.style.display = hasSummary ? 'block':'none';
+      calcProgress();
+    }
+    qsa('#name,#email,#phone,#role,#summary').forEach(sel=> sel.addEventListener('input', updateHeader));
+
+    // --- Skill chips ---
+    const defaultSkills = ['HTML','CSS','JavaScript','TypeScript','React','Node.js','C++','Python','SQL','Git','Docker','AWS'];
+    const selectedSkills = new Set();
+    const skillsGrid = qs('#skillsGrid');
+    function renderSkillChips(){
+      skillsGrid.innerHTML = '';
+      [...new Set(defaultSkills)].sort().forEach(skill=>{
+        const b = document.createElement('button');
+        b.type = 'button'; b.className = 'chip'; b.textContent = skill;
+        b.setAttribute('aria-pressed','false');
+        b.addEventListener('click',()=>toggleSkill(skill,b));
+        skillsGrid.appendChild(b);
+      });
+    }
+    function toggleSkill(skill, el){
+      if(selectedSkills.has(skill)){
+        selectedSkills.delete(skill);
+        el.classList.remove('active');
+        el.setAttribute('aria-pressed','false');
+      } else {
+        selectedSkills.add(skill);
+        el.classList.add('active');
+        el.setAttribute('aria-pressed','true');
+      }
+      updateSkillsPreview();
+    }
+    function updateSkillsPreview(){
+      preview.skills.innerHTML = '';
+      selectedSkills.forEach(s=>{
+        const span = document.createElement('span');
+        span.className='badge'; span.textContent = s;
+        preview.skills.appendChild(span);
+      });
+      preview.sec_skills.style.display = selectedSkills.size? 'block':'none';
+      calcProgress();
+    }
+    renderSkillChips();
+
+    // Add custom skill via Enter
+    qs('#customSkill').addEventListener('keydown', (e)=>{
+      if(e.key==='Enter'){
+        e.preventDefault();
+        const val = e.currentTarget.value.trim();
+        if(val && !selectedSkills.has(val)){
+          selectedSkills.add(val);
+          defaultSkills.push(val);
+          renderSkillChips();
+          // mark the newly added as active
+          qsa('.chip').forEach(ch=>{ if(ch.textContent===val){ ch.classList.add('active'); ch.setAttribute('aria-pressed','true'); }});
+          updateSkillsPreview();
+          e.currentTarget.value='';
+        }
+      }
+    });
+
+    // --- Dynamic Sections (Education & Experience) ---
+    const eduList = qs('#eduList');
+    const expList = qs('#expList');
+    const eduTemplate = qs('#eduTemplate');
+    const expTemplate = qs('#expTemplate');
+
+    function addRow(type){
+      const tpl = type==='edu' ? eduTemplate : expTemplate;
+      const list = type==='edu' ? eduList : expList;
+      const node = tpl.content.firstElementChild.cloneNode(true);
+
+      // glow-on-hover effect
+      node.addEventListener('pointermove', (e)=>{
+        node.style.setProperty('--mx', (e.offsetX || 0) + 'px');
+        node.style.setProperty('--my', (e.offsetY || 0) + 'px');
+      });
+
+      // wire inputs
+      node.querySelectorAll('input,textarea').forEach(inp=>{
+        inp.addEventListener('input', ()=>{
+          renderPreview(type);
+          calcProgress();
+        });
+      });
+      node.querySelector('.remove').addEventListener('click',()=>{ node.remove(); renderPreview(type); calcProgress(); toggleSectionVisibility(type);});
+      node.querySelector('.move-up').addEventListener('click',()=>{ const prev=node.previousElementSibling; if(prev){ list.insertBefore(node, prev); renderPreview(type);} });
+      node.querySelector('.move-down').addEventListener('click',()=>{ const next=node.nextElementSibling; if(next){ list.insertBefore(next, node); renderPreview(type);} });
+
+      list.appendChild(node);
+      toggleSectionVisibility(type);
+      renderPreview(type);
+      calcProgress();
+    }
+
+    function toggleSectionVisibility(type){
+      const list = type==='edu' ? eduList : expList;
+      const sec = type==='edu' ? preview.sec_edu : preview.sec_exp;
+      sec.style.display = list.children.length ? 'block' : 'none';
+    }
+
+    function renderPreview(type){
+      if(type==='edu'){
+        preview.edu.innerHTML = '';
+        qsa('#eduList .item').forEach(item=>{
+          const degree=item.querySelector('[data-field="degree"]').value.trim();
+          const school=item.querySelector('[data-field="school"]').value.trim();
+          const start=item.querySelector('[data-field="start"]').value.trim();
+          const end=item.querySelector('[data-field="end"]').value.trim();
+          const desc=item.querySelector('[data-field="desc"]').value.trim();
+
+          const wrap = document.createElement('div');
+          wrap.className='res-row';
+          const left=document.createElement('div'); left.className='res-left'; left.textContent = degree || '—';
+          const right=document.createElement('div'); right.className='res-right'; right.innerHTML = `<div><strong>${school || ''}</strong></div><div>${[start,end].filter(Boolean).join(' - ')}</div>${desc? `<div style="margin-top:6px">${desc.replace(/\n/g,'<br>')}</div>`:''}`;
+          wrap.append(left,right);
+          preview.edu.appendChild(wrap);
+        });
+      } else {
+        preview.exp.innerHTML = '';
+        qsa('#expList .item').forEach(item=>{
+          const role=item.querySelector('[data-field="role"]').value.trim();
+          const company=item.querySelector('[data-field="company"]').value.trim();
+          const start=item.querySelector('[data-field="start"]').value.trim();
+          const end=item.querySelector('[data-field="end"]').value.trim();
+          const desc=item.querySelector('[data-field="desc"]').value.trim();
+
+          const wrap = document.createElement('div');
+          wrap.className='res-row';
+          const left=document.createElement('div'); left.className='res-left'; left.textContent = role || '—';
+          const right=document.createElement('div'); right.className='res-right'; right.innerHTML = `<div><strong>${company || ''}</strong></div><div>${[start,end].filter(Boolean).join(' - ')}</div>${desc? `<div style="margin-top:6px">${desc.replace(/\n/g,'<br>')}</div>`:''}`;
+          wrap.append(left,right);
+          preview.exp.appendChild(wrap);
+        });
+      }
+    }
+
+    qs('#addEdu').addEventListener('click',()=>addRow('edu'));
+    qs('#addExp').addEventListener('click',()=>addRow('exp'));
+
+    // Seed one row by default for better UX
+    addRow('edu');
+    addRow('exp');
+
+    // --- Clear form ---
+    qs('#btnClear').addEventListener('click', ()=>{
+      if(!confirm('Clear the form and preview?')) return;
+      qsa('#resumeForm input, #resumeForm textarea').forEach(el=> el.value='');
+      // remove dynamic rows
+      eduList.innerHTML=''; expList.innerHTML='';
+      selectedSkills.clear(); renderSkillChips(); updateSkillsPreview();
+      // reset preview
+      preview.name.textContent = 'Your Name';
+      preview.contact.textContent = 'you@example.com · +91 XXXXXXXXXX · Your Target Role';
+      preview.role.textContent = 'Your Target Role';
+      preview.summaryCard.textContent='—';
+      preview.sec_summary.style.display='none';
+      preview.sec_edu.style.display='none';
+      preview.sec_exp.style.display='none';
+      // add one row again for UX
+      addRow('edu'); addRow('exp');
+      calcProgress();
+      window.scrollTo({top:0, behavior:'smooth'});
+    });
+
+    // --- Download PDF (via print) ---
+    qs('#btnPrint').addEventListener('click', ()=>{
+      // Ensure all preview sections reflect current inputs
+      updateHeader(); renderPreview('edu'); renderPreview('exp');
+      window.print();
+    });
+
+    // Initial header render
+    updateHeader();
+  </script>
+</body>
+</html>
